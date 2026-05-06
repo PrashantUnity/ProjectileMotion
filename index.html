@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projectile Motion | Physics Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        canvas { cursor: crosshair; }
+        
+        /* Sidebar Active State */
+        .sidebar-btn.active {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(30, 58, 138, 0.3);
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: flex; animation: fadeIn 0.3s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Card Hover Formula */
+        .stat-card:hover .formula-overlay { opacity: 1; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans overflow-hidden">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="w-[280px] bg-slate-900 text-slate-300 flex flex-col shrink-0 h-full z-20 shadow-2xl transition-all duration-300">
+            <div class="p-6 border-b border-slate-800 flex-shrink-0 bg-slate-950">
+                <h1 class="text-xl font-black text-white flex items-center gap-3">
+                    <div class="bg-blue-600 p-2 rounded-lg">
+                        <i data-lucide="navigation" class="text-white w-5 h-5"></i>
+                    </div>
+                    Projectile Lab
+                </h1>
+            </div>
+
+            <nav class="flex-1 flex flex-col p-4 gap-1.5 overflow-y-auto custom-scrollbar">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1 px-3 mt-2">Interactive</div>
+                <button onclick="switchTab('simulation')" class="sidebar-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-simulation">
+                    <i data-lucide="settings" class="w-4.5 h-4.5"></i> Simulation Lab
+                </button>
+                
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1 px-3 mt-6">Study Material</div>
+                <button onclick="switchTab('foundations')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-foundations">
+                    <i data-lucide="book" class="w-4.5 h-4.5"></i> 1. Foundations
+                </button>
+                <button onclick="switchTab('oblique')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-oblique">
+                    <i data-lucide="navigation" class="w-4.5 h-4.5"></i> 2. Oblique
+                </button>
+                <button onclick="switchTab('horizontal')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-horizontal">
+                    <i data-lucide="arrow-right" class="w-4.5 h-4.5"></i> 3. Horizontal
+                </button>
+                <button onclick="switchTab('advanced')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-advanced">
+                    <i data-lucide="graduation-cap" class="w-4.5 h-4.5"></i> 4. JEE/NEET Adv.
+                </button>
+                <button onclick="switchTab('calculus')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all text-sm" id="btn-calculus">
+                    <i data-lucide="calculator" class="w-4.5 h-4.5"></i> 5. Calculus & Math
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950 text-[10px] text-slate-500 text-center">
+                &copy; 2024 Projectile Motion Learning Hub
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 h-full overflow-y-auto relative flex flex-col p-4 md:p-6 lg:p-8 bg-slate-100/50 scroll-smooth">
+            <div class="w-full h-full max-w-6xl mx-auto">
+                
+                <!-- SIMULATION TAB -->
+                <section id="tab-simulation" class="tab-content active flex-col gap-6 h-full">
+                    <!-- Control Panel -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex-shrink-0">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            <div class="flex flex-col gap-3 justify-center">
+                                <div class="flex gap-2">
+                                    <button id="launchBtn" onclick="togglePlay()" class="flex-1 flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all shadow-sm bg-blue-600 text-white hover:bg-blue-700">
+                                        <i data-lucide="play" id="playIcon" class="w-5 h-5"></i> <span id="launchText">Launch</span>
+                                    </button>
+                                    <button onclick="resetSim()" class="flex justify-center items-center px-4 py-2.5 rounded-xl font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">
+                                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                                <div class="flex justify-between items-center px-1 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-blue-600">
+                                        <input type="checkbox" id="checkVectors" checked onchange="updateSimSettings()" class="rounded border-slate-300 text-blue-600 w-4 h-4"> Vectors
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-blue-600">
+                                        <input type="checkbox" id="checkTrail" checked onchange="updateSimSettings()" class="rounded border-slate-300 text-blue-600 w-4 h-4"> Trail
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col justify-center">
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-sm font-semibold text-slate-700">Velocity (u)</label>
+                                    <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded" id="val-u">25 m/s</span>
+                                </div>
+                                <input type="range" id="slider-u" min="1" max="50" step="1" value="25" oninput="updateParams()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                            </div>
+
+                            <div class="flex flex-col justify-center">
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-sm font-semibold text-slate-700">Angle (θ)</label>
+                                    <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded" id="val-theta">45°</span>
+                                </div>
+                                <input type="range" id="slider-theta" min="0" max="90" step="1" value="45" oninput="updateParams()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                            </div>
+
+                            <div class="flex flex-col justify-center">
+                                <div class="flex justify-between mb-2">
+                                    <label class="text-sm font-semibold text-slate-700">Gravity (g)</label>
+                                    <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded" id="val-g">9.8 m/s²</span>
+                                </div>
+                                <input type="range" id="slider-g" min="1" max="25" step="0.1" value="9.8" oninput="updateParams()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Bar -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 flex-shrink-0">
+                        <div class="stat-card bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative overflow-hidden group">
+                            <div class="flex justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Total Range (R)</span><i data-lucide="activity" class="w-4 h-4 text-blue-500"></i></div>
+                            <div class="text-xl font-black text-slate-800" id="stat-range">0.00 m</div>
+                            <div class="formula-overlay absolute inset-0 bg-slate-900/95 flex items-center justify-center opacity-0 transition-opacity duration-300 text-white text-xs p-4 text-center">
+                                \( R = \frac{u^2 \sin 2\theta}{g} \)
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative overflow-hidden group">
+                            <div class="flex justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Max Height (H)</span><i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-500"></i></div>
+                            <div class="text-xl font-black text-slate-800" id="stat-height">0.00 m</div>
+                            <div class="formula-overlay absolute inset-0 bg-slate-900/95 flex items-center justify-center opacity-0 transition-opacity duration-300 text-white text-xs p-4 text-center">
+                                \( H = \frac{u^2 \sin^2 \theta}{2g} \)
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative overflow-hidden group">
+                            <div class="flex justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Current Speed</span><i data-lucide="zap" class="w-4 h-4 text-amber-500"></i></div>
+                            <div class="text-xl font-black text-slate-800" id="stat-speed">0.00 m/s</div>
+                            <div class="formula-overlay absolute inset-0 bg-slate-900/95 flex items-center justify-center opacity-0 transition-opacity duration-300 text-white text-xs p-4 text-center">
+                                \( |v| = \sqrt{v_x^2 + v_y^2} \)
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative overflow-hidden group">
+                            <div class="flex justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Flight Time</span><i data-lucide="clock" class="w-4 h-4 text-emerald-500"></i></div>
+                            <div class="text-xl font-black text-slate-800" id="stat-time">0.00 s</div>
+                            <div class="formula-overlay absolute inset-0 bg-slate-900/95 flex items-center justify-center opacity-0 transition-opacity duration-300 text-white text-xs p-4 text-center">
+                                \( T = \frac{2u \sin \theta}{g} \)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Canvas -->
+                    <div id="canvas-container" class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-200 relative overflow-hidden flex flex-col min-h-[350px]">
+                        <canvas id="simCanvas" class="block w-full flex-1"></canvas>
+                        <div class="absolute top-4 right-4 bg-white/95 backdrop-blur px-4 py-2 rounded-xl border border-slate-200 shadow-sm font-mono text-xs flex items-center gap-3">
+                            <div id="simStatus" class="w-2 h-2 rounded-full bg-blue-500"></div>
+                            <span>Timer: <span class="font-bold text-blue-600" id="timerDisplay">0.00s</span></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FOUNDATIONS TAB -->
+                <section id="tab-foundations" class="tab-content flex-col gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+                        <h2 class="text-3xl font-black mb-6 flex items-center gap-4">
+                            <i data-lucide="book" class="text-indigo-500 w-8 h-8"></i>
+                            1. Foundations of Kinematics
+                        </h2>
+                        <div class="prose prose-slate max-w-none space-y-6">
+                            <p class="text-lg leading-relaxed text-slate-600">
+                                Projectile motion occurs when an object is launched into the air and moves along a curved path under the influence of <strong>gravity alone</strong>.
+                            </p>
+                            
+                            <div class="bg-amber-50 border-l-4 border-amber-500 p-6 rounded-r-xl">
+                                <h3 class="font-bold text-amber-900 mb-2 flex items-center gap-2"><i data-lucide="alert-circle" class="w-5 h-5"></i> Ideal Assumptions</h3>
+                                <ul class="list-disc list-inside text-sm text-amber-800 space-y-1">
+                                    <li>No air resistance.</li>
+                                    <li>Acceleration due to gravity (\(g\)) is constant.</li>
+                                    <li>The earth's curvature and rotation are neglected.</li>
+                                </ul>
+                            </div>
+
+                            <h3 class="text-xl font-bold text-slate-800 border-b pb-2">The Principle of Independent Motion</h3>
+                            <p class="text-slate-600">
+                                To solve complex 2D motion, we resolve it into two <strong>completely independent</strong> 1D motions:
+                            </p>
+
+                            <div class="grid md:grid-cols-2 gap-8 mt-6">
+                                <div class="bg-blue-50/50 p-6 rounded-2xl border border-blue-100">
+                                    <h4 class="font-bold text-blue-700 mb-3 text-lg">Horizontal (X-axis)</h4>
+                                    <ul class="space-y-2 text-sm text-slate-700">
+                                        <li><strong>Force:</strong> Zero</li>
+                                        <li><strong>Acceleration:</strong> \(a_x = 0\)</li>
+                                        <li><strong>Velocity:</strong> Constant (\(v_x = u \cos\theta\))</li>
+                                        <li class="bg-white p-2 rounded mt-2 border border-blue-100 font-mono">\(x = (u \cos\theta)t\)</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-emerald-50/50 p-6 rounded-2xl border border-emerald-100">
+                                    <h4 class="font-bold text-emerald-700 mb-3 text-lg">Vertical (Y-axis)</h4>
+                                    <ul class="space-y-2 text-sm text-slate-700">
+                                        <li><strong>Force:</strong> Gravity (Weight)</li>
+                                        <li><strong>Acceleration:</strong> \(a_y = -g\)</li>
+                                        <li><strong>Velocity:</strong> Changes uniformly (\(v_y = u \sin\theta - gt\))</li>
+                                        <li class="bg-white p-2 rounded mt-2 border border-emerald-100 font-mono">\(y = (u \sin\theta)t - \frac{1}{2}gt^2\)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- OBLIQUE TAB -->
+                <section id="tab-oblique" class="tab-content flex-col gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+                        <h2 class="text-3xl font-black mb-4 flex items-center gap-4">
+                            <i data-lucide="navigation" class="text-indigo-500 w-8 h-8"></i>
+                            2. Oblique Projectile Motion
+                        </h2>
+                        <p class="text-slate-500 mb-8 italic">Projection from ground to ground with initial velocity \(u\) and angle \(\theta\).</p>
+
+                        <div class="space-y-8">
+                            <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                                <h3 class="font-bold text-slate-800 mb-4 border-b pb-2">Step-by-Step Derivations</h3>
+                                <div class="grid md:grid-cols-2 gap-8">
+                                    <div class="space-y-4">
+                                        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+                                            <h4 class="font-bold text-sm text-indigo-600 uppercase mb-2">A. Time of Flight (T)</h4>
+                                            <p class="text-xs text-slate-500 mb-3">Vertical displacement is zero at the end of flight (\(y=0\)).</p>
+                                            <div class="text-sm font-mono bg-slate-900 text-white p-4 rounded-lg">
+                                                \(0 = (u\sin\theta)T - \frac{1}{2}gT^2\) <br>
+                                                \(\frac{1}{2}gT^2 = u\sin\theta T\) <br>
+                                                <strong>\(T = \frac{2u\sin\theta}{g}\)</strong>
+                                            </div>
+                                        </div>
+                                        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+                                            <h4 class="font-bold text-sm text-indigo-600 uppercase mb-2">B. Maximum Height (H)</h4>
+                                            <p class="text-xs text-slate-500 mb-3">At peak, vertical velocity is zero (\(v_y = 0\)).</p>
+                                            <div class="text-sm font-mono bg-slate-900 text-white p-4 rounded-lg">
+                                                \(0 = (u\sin\theta)^2 - 2gH\) <br>
+                                                \(2gH = u^2\sin^2\theta\) <br>
+                                                <strong>\(H = \frac{u^2\sin^2\theta}{2g}\)</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-4">
+                                        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+                                            <h4 class="font-bold text-sm text-indigo-600 uppercase mb-2">C. Horizontal Range (R)</h4>
+                                            <p class="text-xs text-slate-500 mb-3">\(R = \text{Horizontal Velocity} \times \text{Flight Time}\).</p>
+                                            <div class="text-sm font-mono bg-slate-900 text-white p-4 rounded-lg">
+                                                \(R = (u\cos\theta) \times T\) <br>
+                                                \(R = (u\cos\theta) \times (\frac{2u\sin\theta}{g})\) <br>
+                                                <strong>\(R = \frac{u^2 \sin 2\theta}{g}\)</strong>
+                                            </div>
+                                        </div>
+                                        <div class="p-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+                                            <h4 class="font-bold text-sm text-indigo-600 uppercase mb-2">D. Eq. of Trajectory</h4>
+                                            <p class="text-xs text-slate-500 mb-3">Eliminate \(t\) from the \(x\) and \(y\) equations.</p>
+                                            <div class="text-sm font-mono bg-slate-900 text-white p-4 rounded-lg text-center">
+                                                <strong>\(y = x \tan\theta - \frac{gx^2}{2u^2 \cos^2\theta}\)</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CALCULUS TAB -->
+                <section id="tab-calculus" class="tab-content flex-col gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+                        <h2 class="text-3xl font-black mb-6 flex items-center gap-4">
+                            <i data-lucide="calculator" class="text-emerald-500 w-8 h-8"></i>
+                            5. The Calculus Engine
+                        </h2>
+
+                        <div class="space-y-12">
+                            <!-- Integration -->
+                            <div class="relative pl-8 border-l-2 border-blue-200">
+                                <div class="absolute -left-[11px] top-0 w-5 h-5 rounded-full bg-blue-600 border-4 border-white shadow-sm"></div>
+                                <h3 class="text-xl font-bold text-blue-900 mb-4">Integral Calculus: Building Motion</h3>
+                                <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                                    Acceleration is the rate of change of velocity. We use <strong>definite integrals</strong> to reconstruct velocity from acceleration and displacement from velocity.
+                                </p>
+                                <div class="grid md:grid-cols-2 gap-8">
+                                    <div class="bg-blue-50/50 p-6 rounded-2xl border border-blue-100">
+                                        <h4 class="font-bold text-blue-800 text-sm mb-4 uppercase tracking-wider">I. Velocity Derivation</h4>
+                                        <div class="space-y-4 font-mono text-sm">
+                                            <p>\( a_y = \frac{dv_y}{dt} = -g \)</p>
+                                            <p>\( \int_{u\sin\theta}^{v_y} dv_y = \int_{0}^{t} -g \, dt \)</p>
+                                            <p>\( [v_y]_{u\sin\theta}^{v_y} = -g[t]_0^t \)</p>
+                                            <p class="text-blue-700 font-bold">\( v_y = u\sin\theta - gt \)</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-blue-50/50 p-6 rounded-2xl border border-blue-100">
+                                        <h4 class="font-bold text-blue-800 text-sm mb-4 uppercase tracking-wider">II. Displacement Derivation</h4>
+                                        <div class="space-y-4 font-mono text-sm">
+                                            <p>\( v_y = \frac{dy}{dt} = u\sin\theta - gt \)</p>
+                                            <p>\( \int_{0}^{y} dy = \int_{0}^{t} (u\sin\theta - gt) \, dt \)</p>
+                                            <p>\( [y]_0^y = [(u\sin\theta)t - \frac{1}{2}gt^2]_0^t \)</p>
+                                            <p class="text-blue-700 font-bold">\( y = (u\sin\theta)t - \frac{1}{2}gt^2 \)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Differentiation -->
+                            <div class="relative pl-8 border-l-2 border-emerald-200">
+                                <div class="absolute -left-[11px] top-0 w-5 h-5 rounded-full bg-emerald-600 border-4 border-white shadow-sm"></div>
+                                <h3 class="text-xl font-bold text-emerald-900 mb-4">Differential Calculus: Slopes & Vectors</h3>
+                                <div class="bg-emerald-50/50 p-8 rounded-2xl border border-emerald-100">
+                                    <h4 class="font-bold text-emerald-800 text-sm mb-4 uppercase tracking-wider">Trajectory Slope (dy/dx)</h4>
+                                    <p class="text-sm text-slate-600 mb-6">Using the <strong>Chain Rule</strong> on parametric equations \(y(t)\) and \(x(t)\), we find the physical tangent slope at any point:</p>
+                                    <div class="bg-white p-6 rounded-xl border border-emerald-100 text-center text-xl shadow-inner font-serif">
+                                        \( \text{Slope } (m) = \frac{dy}{dx} = \frac{dy/dt}{dx/dt} = \frac{v_y}{v_x} = \frac{u\sin\theta - gt}{u\cos\theta} \)
+                                    </div>
+                                    <p class="text-xs text-emerald-600 mt-4 text-center">At max height, \(v_y = 0\), so the slope is 0 (horizontal peak).</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- OTHER TABS (Advanced, Horizontal) would follow similar structures -->
+                 <section id="tab-horizontal" class="tab-content flex-col gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+                        <h2 class="text-3xl font-black mb-6 flex items-center gap-4">
+                            <i data-lucide="arrow-right" class="text-indigo-500 w-8 h-8"></i>
+                            3. Horizontal Projectile Motion
+                        </h2>
+                        <div class="bg-indigo-50 p-8 rounded-2xl border border-indigo-100 flex flex-col items-center">
+                            <div class="text-xl font-serif text-center space-y-6">
+                                <div>Time of Flight: \( T = \sqrt{\frac{2h}{g}} \)</div>
+                                <div>Horizontal Range: \( R = u \cdot \sqrt{\frac{2h}{g}} \)</div>
+                                <div>Eq. of Path: \( y = \frac{gx^2}{2u^2} \)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-advanced" class="tab-content flex-col gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 md:p-12">
+                        <h2 class="text-3xl font-black mb-6 flex items-center gap-4">
+                            <i data-lucide="graduation-cap" class="text-amber-500 w-8 h-8"></i>
+                            4. Advanced JEE/NEET Concepts
+                        </h2>
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div class="p-6 bg-slate-50 border border-slate-200 rounded-2xl">
+                                <h3 class="font-bold mb-4 text-slate-800">Complementary Angles</h3>
+                                <p class="text-sm text-slate-600 mb-4">Range is identical for \(\theta\) and \((90^\circ - \theta)\).</p>
+                                <div class="bg-white p-3 rounded border border-slate-200 font-mono text-center">\( R_1 = R_2 \)</div>
+                            </div>
+                            <div class="p-6 bg-amber-50 border border-amber-100 rounded-2xl">
+                                <h3 class="font-bold mb-4 text-amber-900">K.E. at Peak</h3>
+                                <p class="text-sm text-amber-800 mb-4">At max height, only horizontal K.E. remains.</p>
+                                <div class="bg-white p-3 rounded border border-amber-100 font-mono text-center">\( K_{peak} = K_{init} \cos^2 \theta \)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- APP STATE ---
+        let state = {
+            velocity: 25,
+            angle: 45,
+            gravity: 9.8,
+            isPlaying: false,
+            time: 0,
+            showVectors: true,
+            showTrail: true,
+            activeTab: 'simulation'
+        };
+
+        // --- ELEMENTS ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const launchBtn = document.getElementById('launchBtn');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const playIcon = document.getElementById('playIcon');
+        const launchText = document.getElementById('launchText');
+        const simStatus = document.getElementById('simStatus');
+
+        // --- PHYSICS DERIVATIONS ---
+        const getPhysics = () => {
+            const angleRad = (state.angle * Math.PI) / 180;
+            const u = state.velocity;
+            const g = state.gravity;
+            const ux = u * Math.cos(angleRad);
+            const uy = u * Math.sin(angleRad);
+            const T = (2 * uy) / g;
+            const H = (uy * uy) / (2 * g);
+            const R = (ux * T);
+            
+            return { ux, uy, T, H, R, g };
+        };
+
+        // --- SIMULATION LOGIC ---
+        let animationFrame;
+        let lastTimestamp;
+
+        function togglePlay() {
+            if (state.isPlaying) {
+                state.isPlaying = false;
+                cancelAnimationFrame(animationFrame);
+                updateUI();
+            } else {
+                if (state.time >= getPhysics().T) state.time = 0;
+                state.isPlaying = true;
+                lastTimestamp = performance.now();
+                animate();
+                updateUI();
+            }
+        }
+
+        function resetSim() {
+            state.isPlaying = false;
+            state.time = 0;
+            cancelAnimationFrame(animationFrame);
+            draw();
+            updateUI();
+        }
+
+        function animate() {
+            if (!state.isPlaying) return;
+            
+            const now = performance.now();
+            const dt = (now - lastTimestamp) / 1000;
+            lastTimestamp = now;
+
+            const physics = getPhysics();
+            state.time += dt * 0.5; // Slow down simulation for clarity
+
+            if (state.time >= physics.T) {
+                state.time = physics.T;
+                state.isPlaying = false;
+            }
+
+            draw();
+            updateUI();
+            animationFrame = requestAnimationFrame(animate);
+        }
+
+        function draw() {
+            const w = canvas.width = canvas.offsetWidth;
+            const h = canvas.height = canvas.offsetHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            const pad = 60;
+            const physics = getPhysics();
+            const maxR = (state.velocity * state.velocity) / state.gravity;
+            const maxH = (state.velocity * state.velocity) / (2 * state.gravity);
+
+            const scale = Math.min((w - pad * 2) / (maxR * 1.1), (h - pad * 2) / (maxH * 1.2));
+            const mapX = (x) => pad + x * scale;
+            const mapY = (y) => h - pad - y * scale;
+
+            // Axes
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(pad, pad); ctx.lineTo(pad, h - pad); ctx.lineTo(w - pad, h - pad);
+            ctx.stroke();
+
+            // Trail
+            if (state.showTrail) {
+                ctx.beginPath();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = '#94a3b8';
+                for (let t = 0; t <= physics.T; t += 0.05) {
+                    ctx.lineTo(mapX(physics.ux * t), mapY(physics.uy * t - 0.5 * physics.g * t * t));
+                }
+                ctx.stroke();
+            }
+
+            // Actual Path
+            ctx.beginPath();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 3;
+            for (let t = 0; t <= state.time; t += 0.05) {
+                ctx.lineTo(mapX(physics.ux * t), mapY(physics.uy * t - 0.5 * physics.g * t * t));
+            }
+            const curX = physics.ux * state.time;
+            const curY = Math.max(0, physics.uy * state.time - 0.5 * physics.g * state.time * state.time);
+            ctx.lineTo(mapX(curX), mapY(curY));
+            ctx.stroke();
+
+            // Vectors
+            if (state.showVectors && state.time > 0 && state.time < physics.T) {
+                const s = 1.5;
+                const vx = physics.ux;
+                const vy = physics.uy - physics.g * state.time;
+                const cx = mapX(curX), cy = mapY(curY);
+
+                // Vx (Red)
+                drawArrow(cx, cy, cx + vx * s, cy, '#ef4444');
+                // Vy (Green)
+                drawArrow(cx, cy, cx, cy - vy * s, '#22c55e');
+            }
+
+            // Ball
+            ctx.beginPath();
+            ctx.arc(mapX(curX), mapY(curY), 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawArrow(x, y, ex, ey, color) {
+            const head = 7;
+            const angle = Math.atan2(ey - y, ex - x);
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.moveTo(x, y); ctx.lineTo(ex, ey);
+            ctx.lineTo(ex - head * Math.cos(angle - Math.PI / 6), ey - head * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - head * Math.cos(angle + Math.PI / 6), ey - head * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+        }
+
+        // --- UI SYNC ---
+        function updateParams() {
+            state.velocity = parseFloat(document.getElementById('slider-u').value);
+            state.angle = parseFloat(document.getElementById('slider-theta').value);
+            state.gravity = parseFloat(document.getElementById('slider-g').value);
+            
+            document.getElementById('val-u').innerText = state.velocity + ' m/s';
+            document.getElementById('val-theta').innerText = state.angle + '°';
+            document.getElementById('val-g').innerText = state.gravity + ' m/s²';
+            
+            resetSim();
+        }
+
+        function updateSimSettings() {
+            state.showVectors = document.getElementById('checkVectors').checked;
+            state.showTrail = document.getElementById('checkTrail').checked;
+            draw();
+        }
+
+        function updateUI() {
+            const physics = getPhysics();
+            document.getElementById('stat-range').innerText = physics.R.toFixed(2) + ' m';
+            document.getElementById('stat-height').innerText = physics.H.toFixed(2) + ' m';
+            document.getElementById('stat-time').innerText = physics.T.toFixed(2) + ' s';
+            
+            const curVy = physics.uy - physics.g * state.time;
+            const curSpd = Math.sqrt(physics.ux ** 2 + curVy ** 2);
+            document.getElementById('stat-speed').innerText = curSpd.toFixed(2) + ' m/s';
+            
+            timerDisplay.innerText = state.time.toFixed(2) + 's';
+            
+            // Icon & Text
+            if (state.isPlaying) {
+                playIcon.setAttribute('data-lucide', 'pause');
+                launchText.innerText = 'Pause';
+                simStatus.classList.replace('bg-blue-500', 'bg-red-500');
+                simStatus.classList.add('animate-pulse');
+            } else {
+                playIcon.setAttribute('data-lucide', 'play');
+                launchText.innerText = state.time === 0 ? 'Launch' : 'Resume';
+                simStatus.classList.replace('bg-red-500', 'bg-blue-500');
+                simStatus.classList.remove('animate-pulse');
+            }
+            lucide.createIcons();
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.sidebar-btn').forEach(el => el.classList.remove('active'));
+            
+            // Show target
+            document.getElementById('tab-' + tabId).classList.add('active');
+            document.getElementById('btn-' + tabId).classList.add('active');
+            
+            state.activeTab = tabId;
+            if (tabId === 'simulation') {
+                setTimeout(draw, 50); // Redraw canvas when returning
+            }
+        }
+
+        // --- INIT ---
+        window.addEventListener('load', () => {
+            // Initialize math rendering safely after DOM load
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false},
+                        {left: '\\(', right: '\\)', display: false},
+                        {left: '\\[', right: '\\]', display: true}
+                    ],
+                    throwOnError : false
+                });
+            }
+            
+            lucide.createIcons();
+            updateUI();
+            draw();
+            // Handle canvas resize
+            window.addEventListener('resize', draw);
+        });
+    </script>
+</body>
+</html>
